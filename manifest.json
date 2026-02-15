@@ -1,0 +1,15 @@
+{
+  "name": "NadaBrahma - Into the Unseen",
+  "short_name": "NadaBrahma",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#ffaa00",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
