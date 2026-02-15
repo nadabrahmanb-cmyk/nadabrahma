@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NadaBrahma - Into the Unseen</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fondamento&display=swap');
+        
+        :root { --bg: #0a0a0a; --card: #161616; --accent: #ffaa00; --text: #e0e0e0; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+
+        /* Encabezado Estilo Indú */
+        .logo-area { width: 100%; text-align: center; padding: 40px 0; background: radial-gradient(circle, #1a1a2e 0%, #0a0a0a 100%); border-bottom: 2px solid var(--accent); }
+        .main-title { font-family: 'Fondamento', cursive; font-size: 3.5em; color: var(--accent); line-height: 0.9; margin: 0; text-shadow: 2px 2px 10px rgba(255, 170, 0, 0.3); }
+        .tagline { letter-spacing: 4px; font-size: 0.9em; color: #888; margin-top: 10px; text-transform: uppercase; }
+
+        /* Botón Conectar */
+        .btn-connect { background: var(--accent); border: none; padding: 12px 25px; border-radius: 25px; font-weight: bold; cursor: pointer; margin-top: 20px; transition: 0.3s; }
+        .btn-connect:active { transform: scale(0.95); }
+
+        /* Grid de Sesiones */
+        .grid-sesiones { display: grid; grid-template-columns: 1fr; gap: 15px; width: 90%; max-width: 450px; padding: 20px 0; margin-bottom: 120px; }
+        .category-label { color: var(--accent); font-size: 12px; font-weight: bold; letter-spacing: 2px; margin-top: 20px; border-left: 3px solid var(--accent); padding-left: 10px; text-transform: uppercase; }
+        
+        .card { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid #333; cursor: pointer; transition: 0.2s; }
+        .card.active { border-color: var(--accent); background: #221d14; }
+        .card h3 { margin: 0; color: #fff; font-size: 18px; }
+        .card p { margin: 5px 0 0; font-size: 13px; color: #888; }
+
+        /* Reproductor Fijo Abajo */
+        #player-container { position: fixed; bottom: 0; width: 100%; background: #111; padding: 20px; border-top: 2px solid var(--accent); display: none; text-align: center; box-sizing: border-box; }
+        audio { width: 100%; max-width: 400px; filter: invert(1); margin-top: 10px; }
+        .freq-display { font-size: 20px; font-weight: bold; color: var(--accent); margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="logo-area">
+        <div class="main-title">NADA<br>BRAHMA</div>
+        <div class="tagline">Into the Unseen</div>
+        <button id="connectBtn" class="btn-connect">CONECTAR GAFAS</button>
+    </div>
+
+    <div class="grid-sesiones" id="menu">
+        </div>
+
+    <div id="player-container">
+        <div id="current-title" style="font-weight: bold; margin-bottom: 5px;">-</div>
+        <div class="freq-display"><span id="freq-val">0.00</span> Hz</div>
+        <audio id="mainPlayer" controls></audio>
+    </div>
+
+    <script>
+        let characteristic;
+        [cite_start]// BASE DE DATOS PARA LA PRUEBA DE 3 SESIONES [cite: 34, 43, 51]
+        const db = [
+            { 
+                id: "psysurfer", 
+                title: "1. Psy Surfer", 
+                cat: "Exploración Mental", 
+                desc: "Exploración suave", 
+                file: "1_psysurfer.mp3", 
+                freq: (t) => 8.0 
+            [cite_start]}, [cite: 4, 14, 44]
+            { 
+                id: "cosmictheta", 
+                title: "2. Cosmic Theta", 
+                cat: "Sueño y Onirismo", 
+                desc: "Ondas theta hipnagógicas", 
+                file: "2_cosmictheta.mp3", 
+                freq: (t) => 4.5 
+            [cite_start]}, [cite: 5, 15, 54]
+            { 
+                id: "psypendulum", 
+                title: "3. Psy Pendulum", 
+                cat: "Exploración Mental", 
+                desc: "Oscilaciones amplias", 
+                file: "3_psypendulum.mp3", 
+                freq: (t) => 7.0 + Math.sin(t/2) * 2 
+            [cite_start]} [cite: 6, 16, 45]
+        ];
+
+        // Crear el menú visualmente
+        const menu = document.getElementById('menu');
+        let currentCat = "";
+        db.forEach(s => {
+            if(s.cat !== currentCat) {
+                currentCat = s.cat;
+                const label = document.createElement('div');
+                label.className = 'category-label';
+                label.innerText = currentCat;
+                menu.appendChild(label);
+            }
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `<h3>${s.title}</h3><p>${s.desc}</p>`;
+            card.onclick = () => {
+                document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                playSession(s);
+            };
+            menu.appendChild(card);
+        });
+
+        let currentSession = null;
+        function playSession(s) {
+            currentSession = s;
+            document.getElementById('player-container').style.display = 'block';
+            document.getElementById('current-title').innerText = s.title;
+            const player = document.getElementById('mainPlayer');
+            player.src = s.file;
+            player.play().catch(e => console.log("Esperando interacción para audio"));
+        }
+
+        // Conexión Bluetooth con manejo de errores
+        document.getElementById('connectBtn').onclick = async () => {
+            try {
+                const device = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: 'NadaBrahma_Goggles' }],
+                    optionalServices: ["4fafc201-1fb5-459e-8fcc-c5c9c331914b"]
+                });
+                const server = await device.gatt.connect();
+                const service = await server.getPrimaryService("4fafc201-1fb5-459e-8fcc-c5c9c331914b");
+                characteristic = await service.getCharacteristic("beb5483e-36e1-4688-b7f5-ea07361b26a8");
+                document.getElementById('connectBtn').innerText = "GAFAS VINCULADAS";
+                document.getElementById('connectBtn').style.background = "#00ff88";
+            } catch (error) {
+                alert("Error: Asegúrate de usar HTTPS (GitHub Pages) y tener el Bluetooth activo.");
+            }
+        };
+
+        // Bucle de sincronización (Envío al ESP32)
+        setInterval(() => {
+            const player = document.getElementById('mainPlayer');
+            if (!player.paused && characteristic && currentSession) {
+                let f = currentSession.freq(player.currentTime);
+                document.getElementById('freq-val').innerText = f.toFixed(2);
+                
+                // Envío de la frecuencia en texto
+                let encoder = new TextEncoder();
+                characteristic.writeValue(encoder.encode(f.toFixed(2).toString()));
+            }
+        }, 100);
+    </script>
+</body>
+</html>
